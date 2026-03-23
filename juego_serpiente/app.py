@@ -1,39 +1,20 @@
 import random
-import threading
 import tkinter as tk
 
-try:
-    import winsound
-except ImportError:
-    winsound = None
-
-TAM_CELDA = 20
-COLUMNAS = 30
-FILAS = 20
-ANCHO_BASE = TAM_CELDA * COLUMNAS
-ALTO_BASE = TAM_CELDA * FILAS
-FONDO_SUPERIOR = (22, 57, 48)
-FONDO_INFERIOR = (7, 21, 28)
-COLOR_LINEA_CUADRICULA = "#1f4f48"
-CONFIG_DIFICULTAD = {
-    "Facil": {"velocidad_inicial": 170, "velocidad_minima": 95, "paso_velocidad": 3},
-    "Normal": {"velocidad_inicial": 140, "velocidad_minima": 70, "paso_velocidad": 4},
-    "Dificil": {"velocidad_inicial": 110, "velocidad_minima": 50, "paso_velocidad": 5},
-}
-
-DIRECCIONES = {
-    "Up": (0, -1),
-    "Down": (0, 1),
-    "Left": (-1, 0),
-    "Right": (1, 0),
-}
-
-DIRECCION_OPUESTA = {
-    "Up": "Down",
-    "Down": "Up",
-    "Left": "Right",
-    "Right": "Left",
-}
+from .config import (
+    ALTO_BASE,
+    ANCHO_BASE,
+    COLOR_LINEA_CUADRICULA,
+    COLUMNAS,
+    CONFIG_DIFICULTAD,
+    DIRECCIONES,
+    DIRECCION_OPUESTA,
+    FILAS,
+    FONDO_INFERIOR,
+    FONDO_SUPERIOR,
+    TAM_CELDA,
+)
+from .sonido import reproducir_sonido as reproducir_sonido_evento
 
 
 class JuegoSerpiente:
@@ -334,26 +315,7 @@ class JuegoSerpiente:
             self.serpiente.pop()
 
     def reproducir_sonido(self, evento: str) -> None:
-        if winsound is None:
-            self.ventana.bell()
-            return
-
-        patrones = {
-            "eat": [(880, 45), (1100, 55)],
-            "lose": [(270, 170), (200, 240)],
-        }
-        patron = patrones.get(evento, [])
-        if not patron:
-            return
-
-        def trabajador() -> None:
-            for freq, duration in patron:
-                try:
-                    winsound.Beep(freq, duration)
-                except RuntimeError:
-                    break
-
-        threading.Thread(target=trabajador, daemon=True).start()
+        reproducir_sonido_evento(self.ventana, evento)
 
     def interpolar_color(self, color_inicio: tuple[int, int, int], color_fin: tuple[int, int, int], t: float) -> str:
         r = int(color_inicio[0] + (color_fin[0] - color_inicio[0]) * t)
@@ -378,6 +340,7 @@ class JuegoSerpiente:
         ancho_tablero = max(1, self.tablero_der - self.tablero_izq)
         escala = max(0.80, min(1.08, ancho_tablero / 980))
 
+        # Escala suave para que el menu no se vea enorme en ventanas chicas ni pequeno en grandes.
         relleno_marco_x = int(18 * escala)
         relleno_marco_y = int(16 * escala)
         self.marco_menu_central.configure(padx=relleno_marco_x, pady=relleno_marco_y)
@@ -432,6 +395,7 @@ class JuegoSerpiente:
     def configurar_modo_menu(self, mostrar_boton_iniciar: bool) -> None:
         inicio_visible = self.boton_menu_iniciar.winfo_manager() != ""
 
+        # El menu cambia segun el estado: en game over se oculta "Iniciar juego".
         if mostrar_boton_iniciar and not inicio_visible:
             self.boton_menu_iniciar.pack(fill="x", pady=(0, 8), before=self.boton_menu_volver_jugar)
         elif not mostrar_boton_iniciar and inicio_visible:
@@ -460,27 +424,27 @@ class JuegoSerpiente:
 
     def dibujar_celda(self, posicion, color: str) -> None:
         x1, y1, x2, y2 = self.celda_a_pixeles(posicion)
-        pad = max(1, self.celda_px // 10)
-        self.lienzo.create_rectangle(x1 + pad, y1 + pad, x2 - pad, y2 - pad, fill=color, outline="")
+        relleno = max(1, self.celda_px // 10)
+        self.lienzo.create_rectangle(x1 + relleno, y1 + relleno, x2 - relleno, y2 - relleno, fill=color, outline="")
 
     def dibujar_comida(self) -> None:
         x1, y1, x2, y2 = self.celda_a_pixeles(self.comida)
-        pad = max(2, self.celda_px // 5)
-        shine = max(2, self.celda_px // 6)
+        relleno = max(2, self.celda_px // 5)
+        brillo = max(2, self.celda_px // 6)
         self.lienzo.create_oval(
-            x1 + pad,
-            y1 + pad,
-            x2 - pad,
-            y2 - pad,
+            x1 + relleno,
+            y1 + relleno,
+            x2 - relleno,
+            y2 - relleno,
             fill="#ff6666",
             outline="#ffd1d1",
             width=max(1, self.celda_px // 14),
         )
         self.lienzo.create_oval(
-            x1 + pad + shine,
-            y1 + pad + shine,
-            x1 + pad + shine * 2,
-            y1 + pad + shine * 2,
+            x1 + relleno + brillo,
+            y1 + relleno + brillo,
+            x1 + relleno + brillo * 2,
+            y1 + relleno + brillo * 2,
             fill="#fff3f3",
             outline="",
         )
@@ -494,15 +458,15 @@ class JuegoSerpiente:
     ) -> None:
         ancho_tablero = self.tablero_der - self.tablero_izq
         alto_tablero = self.tablero_inf - self.tablero_sup
-        panel_w = int(ancho_tablero * 0.66)
-        panel_h = int(alto_tablero * proporcion_altura_panel)
-        panel_w = max(300, min(panel_w, ancho_tablero - 40))
-        panel_h = max(90, min(panel_h, alto_tablero - 40))
-        x1 = self.tablero_izq + (ancho_tablero - panel_w) // 2
-        y1 = self.tablero_sup + int(alto_tablero * proporcion_y - panel_h / 2)
-        y1 = max(self.tablero_sup + 12, min(y1, self.tablero_inf - panel_h - 12))
-        x2 = x1 + panel_w
-        y2 = y1 + panel_h
+        ancho_panel = int(ancho_tablero * 0.66)
+        alto_panel = int(alto_tablero * proporcion_altura_panel)
+        ancho_panel = max(300, min(ancho_panel, ancho_tablero - 40))
+        alto_panel = max(90, min(alto_panel, alto_tablero - 40))
+        x1 = self.tablero_izq + (ancho_tablero - ancho_panel) // 2
+        y1 = self.tablero_sup + int(alto_tablero * proporcion_y - alto_panel / 2)
+        y1 = max(self.tablero_sup + 12, min(y1, self.tablero_inf - alto_panel - 12))
+        x2 = x1 + ancho_panel
+        y2 = y1 + alto_panel
         tam_titulo = max(24, min(46, int(self.celda_px * 2.1)))
         tam_subtitulo = max(12, min(20, self.celda_px // 2 + 9))
         centro_x = (x1 + x2) // 2
@@ -539,7 +503,7 @@ class JuegoSerpiente:
         y2 = y1 + panel_h
 
         tam_titulo = max(10, min(15, int(self.celda_px * 0.9)))
-        score_size = max(13, min(24, int(self.celda_px * 1.1)))
+        tam_puntaje = max(13, min(24, int(self.celda_px * 1.1)))
 
         self.lienzo.create_rectangle(x1, y1, x2, y2, fill="#132f3e", outline="#ffe08a", width=2)
         self.lienzo.create_text(
@@ -554,7 +518,7 @@ class JuegoSerpiente:
             y1 + int(panel_h * 0.72),
             text=str(self.puntaje),
             fill="#ffffff",
-            font=("Segoe UI", score_size, "bold"),
+            font=("Segoe UI", tam_puntaje, "bold"),
         )
 
     def dibujar_pantalla_inicio(self) -> None:
@@ -586,6 +550,7 @@ class JuegoSerpiente:
 
     def dibujar(self) -> None:
         self.lienzo.delete("all")
+        # Se recrea la ventana embebida para que el menu quede por encima tras limpiar el lienzo.
         self.ventana_menu_central = self.lienzo.create_window(
             -9999, -9999, window=self.marco_menu_central, anchor="center"
         )
@@ -613,15 +578,3 @@ class JuegoSerpiente:
             return
 
         self.ocultar_menu_central()
-
-
-def main() -> None:
-    ventana = tk.Tk()
-    JuegoSerpiente(ventana)
-    ventana.mainloop()
-
-
-if __name__ == "__main__":
-    main()
-
-
