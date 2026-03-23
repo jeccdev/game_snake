@@ -55,13 +55,18 @@ class SnakeGame:
         header = tk.Frame(root, bg="#0c1821")
         header.pack(fill="x", padx=8, pady=(8, 0))
 
-        tk.Label(
+        self.score_label = tk.Label(
             header,
             textvariable=self.score_var,
-            font=("Segoe UI", 12, "bold"),
-            fg="#f6fbff",
-            bg="#0c1821",
-        ).pack(side="left")
+            font=("Segoe UI", 16, "bold"),
+            fg="#fff0a8",
+            bg="#163444",
+            bd=1,
+            relief="ridge",
+            padx=12,
+            pady=5,
+        )
+        self.score_label.pack(side="left")
         tk.Label(
             header,
             textvariable=self.status_var,
@@ -70,80 +75,90 @@ class SnakeGame:
             bg="#0c1821",
         ).pack(side="right")
 
-        controls = tk.Frame(root, bg="#0c1821")
-        controls.pack(fill="x", padx=8, pady=(8, 0))
+        self.canvas = tk.Canvas(root, width=WIDTH, height=HEIGHT, bg="#111", highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True, padx=8, pady=8)
 
-        button_style = {
-            "font": ("Segoe UI", 10, "bold"),
+        self.center_menu_frame = tk.Frame(self.canvas, bg="#102431", bd=2, relief="ridge", padx=18, pady=16)
+        self.menu_title_label = tk.Label(
+            self.center_menu_frame,
+            text="Menu",
+            font=("Segoe UI", 13, "bold"),
+            fg="#dff7ff",
+            bg="#102431",
+        )
+        self.menu_title_label.pack(pady=(0, 12))
+
+        center_button_style = {
+            "font": ("Segoe UI", 12, "bold"),
             "bd": 0,
-            "padx": 10,
-            "pady": 7,
+            "padx": 14,
+            "pady": 9,
             "cursor": "hand2",
             "activeforeground": "white",
+            "width": 20,
         }
-
-        self.start_button = tk.Button(
-            controls,
+        self.start_menu_button = tk.Button(
+            self.center_menu_frame,
             text="Iniciar juego",
             command=self.start_game,
             bg="#1f8a70",
             fg="white",
             activebackground="#2aa385",
-            **button_style,
+            **center_button_style,
         )
-        self.start_button.pack(side="left", padx=(0, 8))
-
-        self.restart_button = tk.Button(
-            controls,
+        self.start_menu_button.pack(fill="x", pady=(0, 8))
+        self.restart_menu_button = tk.Button(
+            self.center_menu_frame,
             text="Volver a jugar",
             command=self.restart_game,
             bg="#2f6f9f",
             fg="white",
             activebackground="#3f84bb",
-            **button_style,
+            **center_button_style,
         )
-        self.restart_button.pack(side="left", padx=(0, 8))
-
-        self.exit_button = tk.Button(
-            controls,
+        self.restart_menu_button.pack(fill="x", pady=(0, 8))
+        self.exit_menu_button = tk.Button(
+            self.center_menu_frame,
             text="Salir",
             command=self.exit_game,
             bg="#aa3b4e",
             fg="white",
             activebackground="#c44a5f",
-            **button_style,
+            **center_button_style,
         )
-        self.exit_button.pack(side="left")
+        self.exit_menu_button.pack(fill="x")
+        self.main_menu_buttons = [self.start_menu_button, self.restart_menu_button, self.exit_menu_button]
 
-        difficulty_controls = tk.Frame(root, bg="#0c1821")
-        difficulty_controls.pack(fill="x", padx=8, pady=(8, 0))
-        tk.Label(
-            difficulty_controls,
-            text="Dificultad:",
+        self.difficulty_title_label = tk.Label(
+            self.center_menu_frame,
+            text="Dificultad",
             font=("Segoe UI", 10, "bold"),
-            fg="#e6f4ff",
-            bg="#0c1821",
-        ).pack(side="left", padx=(0, 8))
+            fg="#d6eeff",
+            bg="#102431",
+        )
+        self.difficulty_title_label.pack(pady=(12, 8))
 
+        difficulty_row = tk.Frame(self.center_menu_frame, bg="#102431")
+        difficulty_row.pack()
         self.difficulty_buttons = {}
         for difficulty in DIFFICULTY_CONFIG:
             button = tk.Button(
-                difficulty_controls,
+                difficulty_row,
                 text=difficulty,
                 command=lambda d=difficulty: self.set_difficulty(d),
-                font=("Segoe UI", 9, "bold"),
+                font=("Segoe UI", 10, "bold"),
                 bd=0,
-                padx=10,
-                pady=6,
+                padx=12,
+                pady=7,
+                width=7,
                 cursor="hand2",
                 activeforeground="white",
             )
-            button.pack(side="left", padx=(0, 6))
+            button.pack(side="left", padx=4)
             self.difficulty_buttons[difficulty] = button
         self.refresh_difficulty_buttons()
 
-        self.canvas = tk.Canvas(root, width=WIDTH, height=HEIGHT, bg="#111", highlightthickness=0)
-        self.canvas.pack(fill="both", expand=True, padx=8, pady=8)
+        self.center_menu_window = self.canvas.create_window(-9999, -9999, window=self.center_menu_frame, anchor="center")
 
         self.root.bind("<KeyPress>", self.on_key)
         self.root.protocol("WM_DELETE_WINDOW", self.exit_game)
@@ -199,7 +214,7 @@ class SnakeGame:
         self.draw()
         self.score_var.set(f"Puntaje: {self.score}")
         if start_immediately:
-            self.status_var.set("Jugando | Flechas: mover | Espacio: pausa | R: reiniciar")
+            self.status_var.set("Jugando | Flechas: mover")
             self.schedule_loop()
         else:
             self.status_var.set("Pulsa Iniciar juego para comenzar")
@@ -210,7 +225,7 @@ class SnakeGame:
         if self.started:
             self.reset_game(start_immediately=True)
             self.status_var.set(
-                f"Dificultad: {difficulty} | Jugando | Flechas: mover | Espacio: pausa | R: reiniciar"
+                f"Dificultad: {difficulty} | Jugando | Flechas: mover"
             )
         else:
             self.draw()
@@ -243,16 +258,10 @@ class SnakeGame:
         if not self.started:
             self.started = True
             self.running = True
-            self.status_var.set("Jugando | Flechas: mover | Espacio: pausa | R: reiniciar")
+            self.status_var.set("Jugando | Flechas: mover")
             self.schedule_loop()
             self.draw()
             return
-
-        if not self.running:
-            self.running = True
-            self.status_var.set("Jugando | Flechas: mover | Espacio: pausa | R: reiniciar")
-            self.schedule_loop()
-            self.draw()
 
     def restart_game(self) -> None:
         self.reset_game(start_immediately=True)
@@ -275,22 +284,6 @@ class SnakeGame:
 
     def on_key(self, event: tk.Event) -> None:
         key = event.keysym
-
-        if key == "space":
-            if self.started and not self.game_over:
-                self.running = not self.running
-                if self.running:
-                    self.status_var.set("Jugando | Flechas: mover | Espacio: pausa | R: reiniciar")
-                    self.schedule_loop()
-                else:
-                    self.cancel_scheduled_loop()
-                    self.status_var.set("Pausa")
-                self.draw()
-            return
-
-        if key in ("r", "R"):
-            self.restart_game()
-            return
 
         if key in DIRECTIONS and self.started:
             if key != OPPOSITE[self.direction]:
@@ -322,7 +315,7 @@ class SnakeGame:
         if hit_wall or hit_body:
             self.game_over = True
             self.running = False
-            self.status_var.set("Game Over | Pulsa Volver a jugar o R")
+            self.status_var.set("Game Over | Pulsa Volver a jugar")
             if not self.game_over_sound_played:
                 self.play_sound("lose")
                 self.game_over_sound_played = True
@@ -380,6 +373,44 @@ class SnakeGame:
         self.board_right = self.board_left + board_w
         self.board_bottom = self.board_top + board_h
 
+    def update_menu_style(self) -> None:
+        board_w = max(1, self.board_right - self.board_left)
+        scale = max(0.80, min(1.08, board_w / 980))
+
+        frame_pad_x = int(18 * scale)
+        frame_pad_y = int(16 * scale)
+        self.center_menu_frame.configure(padx=frame_pad_x, pady=frame_pad_y)
+
+        menu_title_size = max(12, int(13 * scale))
+        self.menu_title_label.configure(font=("Segoe UI", menu_title_size, "bold"))
+
+        main_btn_font = max(11, int(12 * scale))
+        main_btn_padx = int(14 * scale)
+        main_btn_pady = int(9 * scale)
+        main_btn_width = max(18, int(20 * scale))
+        for button in self.main_menu_buttons:
+            button.configure(
+                font=("Segoe UI", main_btn_font, "bold"),
+                padx=main_btn_padx,
+                pady=main_btn_pady,
+                width=main_btn_width,
+            )
+
+        difficulty_title_size = max(10, int(10 * scale))
+        self.difficulty_title_label.configure(font=("Segoe UI", difficulty_title_size, "bold"))
+
+        diff_btn_font = max(9, int(10 * scale))
+        diff_btn_padx = int(12 * scale)
+        diff_btn_pady = int(7 * scale)
+        diff_btn_width = max(6, int(7 * scale))
+        for button in self.difficulty_buttons.values():
+            button.configure(
+                font=("Segoe UI", diff_btn_font, "bold"),
+                padx=diff_btn_padx,
+                pady=diff_btn_pady,
+                width=diff_btn_width,
+            )
+
     def cell_to_pixels(self, position: tuple[int, int]) -> tuple[int, int, int, int]:
         x, y = position
         x1 = self.board_left + x * self.cell_px
@@ -388,8 +419,18 @@ class SnakeGame:
         y2 = y1 + self.cell_px
         return x1, y1, x2, y2
 
+    def show_center_menu(self, y_ratio: float = 0.58) -> None:
+        center_x = (self.board_left + self.board_right) // 2
+        center_y = self.board_top + int((self.board_bottom - self.board_top) * y_ratio)
+        self.canvas.coords(self.center_menu_window, center_x, center_y)
+        self.canvas.itemconfigure(self.center_menu_window, state="normal")
+
+    def hide_center_menu(self) -> None:
+        self.canvas.itemconfigure(self.center_menu_window, state="hidden")
+
     def draw_background(self) -> None:
         self.update_board_layout()
+        self.update_menu_style()
         self.canvas.create_rectangle(0, 0, self.canvas.winfo_width(), self.canvas.winfo_height(), fill="#08121b", outline="")
 
         for row in range(GRID_HEIGHT):
@@ -433,19 +474,26 @@ class SnakeGame:
             outline="",
         )
 
-    def draw_center_message(self, title: str, subtitle: str) -> None:
+    def draw_center_message(
+        self,
+        title: str,
+        subtitle: str,
+        y_ratio: float = 0.5,
+        panel_height_ratio: float = 0.30,
+    ) -> None:
         board_w = self.board_right - self.board_left
         board_h = self.board_bottom - self.board_top
         panel_w = int(board_w * 0.66)
-        panel_h = int(board_h * 0.30)
+        panel_h = int(board_h * panel_height_ratio)
         panel_w = max(300, min(panel_w, board_w - 40))
-        panel_h = max(110, min(panel_h, board_h - 40))
+        panel_h = max(90, min(panel_h, board_h - 40))
         x1 = self.board_left + (board_w - panel_w) // 2
-        y1 = self.board_top + (board_h - panel_h) // 2
+        y1 = self.board_top + int(board_h * y_ratio - panel_h / 2)
+        y1 = max(self.board_top + 12, min(y1, self.board_bottom - panel_h - 12))
         x2 = x1 + panel_w
         y2 = y1 + panel_h
-        title_size = max(22, min(42, self.cell_px * 2))
-        subtitle_size = max(11, min(18, self.cell_px // 2 + 8))
+        title_size = max(24, min(46, int(self.cell_px * 2.1)))
+        subtitle_size = max(12, min(20, self.cell_px // 2 + 9))
         center_x = (x1 + x2) // 2
         center_y = (y1 + y2) // 2
 
@@ -457,22 +505,53 @@ class SnakeGame:
             fill="#eaffff",
             font=("Impact", title_size, "bold"),
         )
+        if subtitle.strip():
+            self.canvas.create_text(
+                center_x,
+                center_y + int(self.cell_px * 0.95),
+                text=subtitle,
+                fill="#d0e2e8",
+                font=("Segoe UI", subtitle_size),
+            )
+
+    def draw_game_over_score(self) -> None:
+        board_w = self.board_right - self.board_left
+        board_h = self.board_bottom - self.board_top
+        center_x = (self.board_left + self.board_right) // 2
+        center_y = self.board_top + int(board_h * 0.40)
+
+        panel_w = max(220, min(int(board_w * 0.30), board_w - 120))
+        panel_h = max(64, min(int(board_h * 0.11), board_h - 120))
+        x1 = center_x - panel_w // 2
+        y1 = center_y - panel_h // 2
+        x2 = x1 + panel_w
+        y2 = y1 + panel_h
+
+        title_size = max(10, min(15, int(self.cell_px * 0.9)))
+        score_size = max(13, min(24, int(self.cell_px * 1.1)))
+
+        self.canvas.create_rectangle(x1, y1, x2, y2, fill="#132f3e", outline="#ffe08a", width=2)
         self.canvas.create_text(
             center_x,
-            center_y + self.cell_px,
-            text=subtitle,
-            fill="#d0e2e8",
-            font=("Segoe UI", subtitle_size),
+            y1 + int(panel_h * 0.32),
+            text="PUNTAJE FINAL",
+            fill="#ffe8a8",
+            font=("Segoe UI", title_size, "bold"),
+        )
+        self.canvas.create_text(
+            center_x,
+            y1 + int(panel_h * 0.72),
+            text=str(self.score),
+            fill="#ffffff",
+            font=("Segoe UI", score_size, "bold"),
         )
 
     def draw_start_screen(self) -> None:
         board_w = self.board_right - self.board_left
         board_h = self.board_bottom - self.board_top
         center_x = (self.board_left + self.board_right) // 2
-        title_size = max(30, min(66, int(board_w * 0.11)))
+        title_size = max(26, min(56, int(board_w * 0.095)))
         subtitle_size = max(11, min(18, self.cell_px // 2 + 8))
-        text_size = max(11, min(17, self.cell_px // 2 + 7))
-        footer_size = max(12, min(20, self.cell_px // 2 + 10))
 
         self.canvas.create_rectangle(
             self.board_left, self.board_top, self.board_right, self.board_bottom, outline="#5de2d2", width=4
@@ -491,48 +570,20 @@ class SnakeGame:
             fill="#d8f4ff",
             font=("Segoe UI", subtitle_size, "bold"),
         )
-
-        panel_x1 = self.board_left + int(board_w * 0.15)
-        panel_x2 = self.board_right - int(board_w * 0.15)
-        panel_y1 = self.board_top + int(board_h * 0.45)
-        panel_y2 = self.board_bottom - int(board_h * 0.12)
-        self.canvas.create_rectangle(panel_x1, panel_y1, panel_x2, panel_y2, fill="#0f2230", outline="#4bd6c5", width=2)
-
-        guide_lines = [
-            "Iniciar juego: boton verde",
-            "Mover serpiente: Flechas del teclado",
-            "Pausar/Reanudar: tecla Espacio",
-            "Volver a jugar: boton azul o tecla R",
-            "Salir: boton Salir",
-        ]
-        panel_h = panel_y2 - panel_y1
-        y = panel_y1 + int(panel_h * 0.20)
-        spacing = max(24, int(panel_h * 0.16))
-        for line in guide_lines:
-            self.canvas.create_text(
-                center_x,
-                y,
-                text=line,
-                fill="#d4f4ff",
-                font=("Segoe UI", text_size),
-            )
-            y += spacing
-
-        self.canvas.create_text(
-            center_x,
-            self.board_bottom - int(board_h * 0.08),
-            text="Pulsa Iniciar juego para empezar",
-            fill="#ffd89b",
-            font=("Segoe UI", footer_size, "bold"),
-        )
+        self.show_center_menu(y_ratio=0.57)
 
     def draw(self) -> None:
         self.canvas.delete("all")
+        self.center_menu_window = self.canvas.create_window(
+            -9999, -9999, window=self.center_menu_frame, anchor="center"
+        )
+        self.canvas.itemconfigure(self.center_menu_window, state="hidden")
         self.draw_background()
 
         if not self.started:
             self.draw_start_screen()
             return
+        self.hide_center_menu()
 
         # Dibujar comida
         self.draw_food()
@@ -542,12 +593,13 @@ class SnakeGame:
             color = "#8fffe2" if i == 0 else "#39c0a0"
             self.draw_cell(segment, color)
 
-        if not self.running and not self.game_over:
-            self.draw_center_message("PAUSA", "Pulsa Espacio o Iniciar juego")
+        if self.game_over:
+            self.draw_center_message("GAME OVER", "", y_ratio=0.18, panel_height_ratio=0.18)
+            self.draw_game_over_score()
+            self.show_center_menu(y_ratio=0.74)
             return
 
-        if self.game_over:
-            self.draw_center_message("GAME OVER", "Pulsa Volver a jugar o R")
+        self.hide_center_menu()
 
 
 def main() -> None:
