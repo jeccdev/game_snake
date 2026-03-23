@@ -128,6 +128,7 @@ class SnakeGame:
         )
         self.exit_menu_button.pack(fill="x")
         self.main_menu_buttons = [self.start_menu_button, self.restart_menu_button, self.exit_menu_button]
+        self.set_menu_mode(show_start_button=True)
 
         self.difficulty_title_label = tk.Label(
             self.center_menu_frame,
@@ -428,6 +429,16 @@ class SnakeGame:
     def hide_center_menu(self) -> None:
         self.canvas.itemconfigure(self.center_menu_window, state="hidden")
 
+    def set_menu_mode(self, show_start_button: bool) -> None:
+        start_is_visible = self.start_menu_button.winfo_manager() != ""
+
+        if show_start_button and not start_is_visible:
+            self.start_menu_button.pack(fill="x", pady=(0, 8), before=self.restart_menu_button)
+        elif not show_start_button and start_is_visible:
+            self.start_menu_button.pack_forget()
+
+        self.restart_menu_button.pack_configure(pady=(0, 8))
+
     def draw_background(self) -> None:
         self.update_board_layout()
         self.update_menu_style()
@@ -570,6 +581,7 @@ class SnakeGame:
             fill="#d8f4ff",
             font=("Segoe UI", subtitle_size, "bold"),
         )
+        self.set_menu_mode(show_start_button=True)
         self.show_center_menu(y_ratio=0.57)
 
     def draw(self) -> None:
@@ -596,6 +608,7 @@ class SnakeGame:
         if self.game_over:
             self.draw_center_message("GAME OVER", "", y_ratio=0.18, panel_height_ratio=0.18)
             self.draw_game_over_score()
+            self.set_menu_mode(show_start_button=False)
             self.show_center_menu(y_ratio=0.74)
             return
 
